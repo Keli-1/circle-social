@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circle</title>
+<meta name="description" content="Circle — share moments with your people">
+<link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell wrap">
+  <aside class="leftnav">
+    <a class="brand" href="#/"><span class="logo">◯</span>Circle</a>
+    <nav class="nav" id="nav">
+      <a href="#/" data-auth>🏠 <span>Home</span></a><a href="#/explore">🔎 <span>Explore</span></a>
+      <a href="#/notifications" data-auth>🔔 <span>Notifications</span> <b id="ncount" class="count" hidden></b></a>
+      <a href="#/bookmarks" data-auth>🔖 <span>Bookmarks</span></a><a href="#/me" data-auth>👤 <span>Profile</span></a>
+    </nav>
+    <div id="userbox" class="userbox"></div>
+  </aside>
+  <main id="view"></main>
+  <aside class="rightcol" id="right"></aside>
+</div>
+<script src="/client.js"></script><script src="/app.js"></script>
+</body>
+</html>
