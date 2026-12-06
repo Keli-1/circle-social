@@ -1,5 +1,7 @@
 # Circle — Social network
 
+![Screenshot](docs/screenshot.webp)
+
 Share photo posts, follow people, and talk in the comments.
 
 **Live demo:** https://keli-circle-social.onrender.com *(free hosting: the first visit after a quiet spell can take up to a minute to wake up, and demo data resets then)*

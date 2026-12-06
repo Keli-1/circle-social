@@ -6,7 +6,7 @@ async function loadMe() { me = UI.user ? await api('/me').catch(() => null) : nu
 const rich = (s) => raw(esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
   .replace(/(^|\s)#(\w{2,30})/g, '$1<a href="#/explore?tag=$2">#$2</a>').replace(/(^|\s)@(\w{3,20})/g, '$1<a href="#/u/$2">@$2</a>'));
 const postHtml = (p) => html`<article class="post" data-act="open" data-id="${p.id}"><a href="#/u/${p.handle}" aria-label="${p.name}">${UI.avatar(p, 44)}</a><div>
-  <div class="meta"><a href="#/u/${p.handle}">${p.name}</a><span class="muted small">@${p.handle} · ${ago(p.created_at)}</span></div>
+  <div class="meta"><a href="#/u/${p.handle}">${p.name}</a><span class="muted small">${ago(p.created_at)} · @${p.handle}</span><span class="dots3">···</span></div>
   ${p.body ? html`<div class="text">${rich(p.body)}</div>` : ''}${p.image ? html`<img class="photo" loading="lazy" src="${p.image}" alt="Photo by ${p.name}">` : ''}
   <div class="bar-actions"><button data-act="comment" data-id="${p.id}" aria-label="Comments">💬 ${p.comments}</button>
     <button class="${p.liked ? 'on' : ''}" data-act="like" data-id="${p.id}" aria-label="Like">${p.liked ? '❤️' : '🤍'} <span>${p.likes}</span></button>
@@ -28,9 +28,9 @@ const postActions = (el, reload) => actions(el, {
 const feedList = (list, url, empty) => html`${list.length ? list.map(postHtml) : empty}${list.length === 15 ? html`<div style="padding:16px" class="center"><button class="btn" data-act="more" data-url="${url}" data-before="${list.at(-1).id}">Load more</button></div>` : ''}`;
 
 function composer() {
-  return html`<form class="composer" id="compose">${UI.avatar(me, 44)}<div><textarea name="body" placeholder="What's happening, ${me.name.split(' ')[0]}?" maxlength="1000" aria-label="New post"></textarea>
+  return html`<form class="composer" id="compose">${UI.avatar(me, 44)}<div><textarea name="body" placeholder="What's new, ${me.name.split(' ')[0]}?" maxlength="1000" aria-label="New post"></textarea>
     <img id="prev" class="preview-img" hidden alt="Selected photo"><div class="row between"><label class="btn sm ghost" style="cursor:pointer">🖼 Photo<input type="file" name="photo" accept="image/*" hidden></label>
-    <span class="row"><span class="muted small" id="chars">0/1000</span><button class="btn primary sm">Post</button></span></div></div></form>`;
+    <span class="row"><span class="muted small" id="chars">0/1000</span><button class="btn primary sm">✎ Post it!</button></span></div></div></form>`;
 }
 function bindComposer(el, after) {
   const f = el.querySelector('#compose'); if (!f) return; let img = null;
@@ -40,16 +40,21 @@ function bindComposer(el, after) {
     try { await api.post('/posts', { body: f.body.value, image: img }); toast('Posted'); after(); } catch (err) { toast(err.message, 'err'); btn.disabled = false; } };
 }
 
+const stories = (list) => { const seen = new Set(); const st = [];
+  for (const p of list) { if (p.image && !seen.has(p.handle)) { seen.add(p.handle); st.push(p); } if (st.length >= 4) break; }
+  return st.length ? html`<div class="stories">${me ? html`<a class="story add" href="#/" onclick="setTimeout(()=>document.querySelector('#compose input[type=file]')?.click(),200)"><img src="${me.cover || '/img/cv-lake.jpg'}" alt=""><span class="plus">+</span><b>Add Story</b></a>` : html`<a class="story add" href="#/register"><img src="/img/cv-lake.jpg" alt=""><span class="plus">+</span><b>Join Circle</b></a>`}
+    ${st.map((p) => html`<a class="story" href="#/post/${p.id}"><img src="${p.image}" alt=""><span class="ring">${UI.avatar(p, 34)}</span><b>${p.name}</b></a>`)}</div>` : ''; };
+
 async function home(_, __, el) {
   if (!UI.user) { location.hash = '#/explore'; return; }
   await loadMe(); const list = await api('/feed');
-  el.innerHTML = String(html`<div class="page-title"><h1>Home</h1></div>${composer()}${feedList(list, '/feed', html`<div class="empty"><h3>Your feed is quiet</h3><p>Follow people to see their posts here.</p><a class="btn primary" href="#/explore">Explore Circle</a></div>`)}`);
+  el.innerHTML = String(html`${stories(list)}${composer()}${feedList(list, '/feed', html`<div class="empty"><h3>Your feed is quiet</h3><p>Follow people to see their posts here.</p><a class="btn primary" href="#/explore">Explore Circle</a></div>`)}`);
   bindComposer(el, () => home(_, __, el)); postActions(el, () => home(_, __, el)); side();
 }
 async function explore(_, q, el) {
   await loadMe(); const url = '/explore?' + new URLSearchParams(q); const [list, users] = await Promise.all([api(url), q.q ? api('/search/users?q=' + encodeURIComponent(q.q)) : []]);
   el.innerHTML = String(html`<div class="page-title"><form id="s"><input name="q" placeholder="Search Circle" value="${q.q || ''}" aria-label="Search"></form></div>
-  ${q.tag ? html`<h2 class="mt">#${q.tag}</h2>` : ''}${users.length ? html`<div class="side-card mt"><h3>People</h3>${users.map((u) => html`<a class="who" href="#/u/${u.handle}" style="color:inherit">${UI.avatar(u, 40)}<div><b>${u.name}</b><div class="muted small">@${u.handle}</div></div></a>`)}</div>` : ''}
+  ${!q.q && !q.tag ? stories(list) : ''}${q.tag ? html`<h2 class="mt">#${q.tag}</h2>` : ''}${users.length ? html`<div class="side-card mt"><h3>People</h3>${users.map((u) => html`<a class="who" href="#/u/${u.handle}" style="color:inherit">${UI.avatar(u, 40)}<div><b>${u.name}</b><div class="muted small">@${u.handle}</div></div></a>`)}</div>` : ''}
   ${!UI.user ? html`<div class="side-card mt row between"><span><b>Join Circle</b><br><span class="muted small">Share moments with your people.</span></span><a class="btn primary" href="#/register">Sign up</a></div>` : ''}
   <div class="mt">${feedList(list, url, html`<div class="empty">Nothing here yet.</div>`)}</div>`);
   el.querySelector('#s').onsubmit = (e) => { e.preventDefault(); location.hash = '#/explore?q=' + encodeURIComponent(e.target.q.value); };
@@ -104,11 +109,23 @@ async function bookmarks(_, __, el) {
 
 async function side() {
   const right = document.getElementById('right');
-  const [trends, sugg] = await Promise.all([api('/trends'), me ? api('/suggestions') : []]);
-  right.innerHTML = String(html`${sugg.length ? html`<div class="side-card"><h3>Who to follow</h3>${sugg.map((u) => html`<div class="who"><a href="#/u/${u.handle}">${UI.avatar(u, 40)}</a><a href="#/u/${u.handle}" style="color:inherit;min-width:0"><b>${u.name}</b><div class="muted small">@${u.handle}</div></a><button class="btn sm primary" data-act="follow" data-id="${u.id}">Follow</button></div>`)}</div>` : ''}
-    <div class="side-card"><h3>Trending</h3>${trends.map((t) => html`<a href="#/explore?tag=${t.tag}" style="display:block;padding:6px 0;color:inherit"><b>#${t.tag}</b><div class="muted small">${t.n} posts</div></a>`)}</div>
+  const [trends, sugg, people] = await Promise.all([api('/trends'), me ? api('/suggestions') : [], api('/search/users?q=')]);
+  const contacts = people.filter((u) => !me || u.id !== me.id).slice(0, 8);
+  right.innerHTML = String(html`${sugg.length ? html`<div class="rsec"><span>Suggestions</span><b class="nb">${sugg.length}</b></div>${sugg.slice(0, 2).map((u) => html`<div class="req side-card"><div class="row" style="flex-wrap:nowrap;gap:10px"><a href="#/u/${u.handle}">${UI.avatar(u, 38)}</a><span class="small"><a href="#/u/${u.handle}" style="color:inherit"><b>${u.name}</b></a> is active on Circle — follow to see their posts</span></div>
+      <div class="req__btns"><button class="btn sm primary" data-act="follow" data-id="${u.id}">Follow</button><button class="btn sm ghost" onclick="this.closest('.req').remove()">Dismiss</button></div></div>`)}` : ''}
+    <div class="rsec"><span>People</span><b class="nb grey">${contacts.length}</b></div>
+    <div class="side-card contacts">${contacts.map((u) => html`<a href="#/u/${u.handle}">${UI.avatar(u, 34)}<b>${u.name}</b><span>···</span></a>`)}</div>
+    <div class="rsec"><span>Trending</span></div>
+    <div class="side-card">${trends.slice(0, 5).map((t) => html`<a href="#/explore?tag=${t.tag}" class="trend"><b>#${t.tag}</b><span class="muted small">${t.n} posts</span></a>`)}</div>
     <p class="muted small" style="padding:0 6px">© Circle · Photos from Unsplash</p>`);
   postActions(right);
+  const mc = document.getElementById('mecard');
+  mc.innerHTML = me ? String(html`<a class="mecard side-card" href="#/u/${me.handle}">${UI.avatar(me, 42)}<div><b>${me.name}</b><small>@${me.handle}</small></div></a>`)
+    : String(html`<a class="mecard side-card" href="#/login"><span class="avatar ph" style="width:42px;height:42px;display:grid;place-items:center">?</span><div><b>Welcome</b><small>Log in to join in</small></div></a>`);
+  const inv = document.getElementById('invite'); const tag = trends[0]?.tag;
+  inv.innerHTML = String(html`<div class="rsec"><span>${me ? 'Discover' : 'Invitation'}</span><b class="nb red">1</b></div>
+    <div class="invite side-card"><div class="invite__img"><img src="/img/cv-mountain.jpg" alt=""><b>${tag ? html`Explore #${tag}` : 'Share your moments'}</b></div>
+    <div class="row between"><a class="btn sm primary" href="${tag ? '#/explore?tag=' + tag : '#/register'}">${me ? 'Explore now' : 'Accept invitation'}</a><span class="muted">✕</span></div></div>`);
 }
 async function badge() {
   const b = document.getElementById('ncount'); if (!UI.user) { b.hidden = true; return; }

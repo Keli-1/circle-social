@@ -4,21 +4,32 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Circle</title>
 <meta name="description" content="Circle — share moments with your people">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div class="shell wrap">
-  <aside class="leftnav">
-    <a class="brand" href="#/"><span class="logo">◯</span>Circle</a>
-    <nav class="nav" id="nav">
-      <a href="#/" data-auth>🏠 <span>Home</span></a><a href="#/explore">🔎 <span>Explore</span></a>
-      <a href="#/notifications" data-auth>🔔 <span>Notifications</span> <b id="ncount" class="count" hidden></b></a>
-      <a href="#/bookmarks" data-auth>🔖 <span>Bookmarks</span></a><a href="#/me" data-auth>👤 <span>Profile</span></a>
-    </nav>
+<div class="appframe">
+  <header class="ahead">
+    <a class="brand" href="#/"><span class="logo">◔</span>Circle</a>
+    <form class="asearch" onsubmit="event.preventDefault();location.hash='#/explore?q='+encodeURIComponent(this.q.value)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input name="q" placeholder="Search" aria-label="Search Circle"></form>
+    <a class="btn primary create" href="#/" data-auth onclick="setTimeout(()=>document.querySelector('#compose textarea')?.focus(),300)">⊞ Create</a>
     <div id="userbox" class="userbox"></div>
-  </aside>
-  <main id="view"></main>
-  <aside class="rightcol" id="right"></aside>
+  </header>
+  <div class="shell">
+    <aside class="leftnav">
+      <div id="mecard"></div>
+      <nav class="nav navcard" id="nav">
+        <a href="#/" data-auth><i>⌂</i><span>Home</span></a>
+        <a href="#/explore"><i>◎</i><span>Explore</span></a>
+        <a href="#/notifications" data-auth><i>♢</i><span>Notifications</span><b id="ncount" class="count" hidden></b></a>
+        <a href="#/bookmarks" data-auth><i>▣</i><span>Bookmarks</span></a>
+        <a href="#/me" data-auth><i>◯</i><span>Profile</span></a>
+      </nav>
+      <div id="invite"></div>
+    </aside>
+    <main id="view"></main>
+    <aside class="rightcol" id="right"></aside>
+  </div>
 </div>
 <script src="/client.js"></script><script src="/app.js"></script>
 </body>
